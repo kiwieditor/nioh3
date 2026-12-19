@@ -200,7 +200,7 @@
         </div>
         <div class="row">
           <button type="button" class="ghost" id="item-add-all">Add all consumables at once</button>
-          <span class="muted" data-i18n="add_all_note">Each one at the quantity in the box above — 999 if you leave it blank.</span>
+          <span class="muted" data-i18n="add_all_note">Each one at the quantity in the box above — 999 if you leave it blank. Books are always 1.</span>
         </div>
       </fieldset>
       <h3 data-i18n="your_items">Your items</h3>
@@ -818,8 +818,12 @@ var KN3_I18N = (function () {
       item_cat_craftguide: "Crafting Guides",
       item_cat_material: "Materials",
       item_cat_other: "Other",
-      add_all_note: "Each one at the quantity in the box above — 999 if you leave it blank.",
+      add_all_note: "Each one at the quantity in the box above — 999 if you leave it blank. Books are always 1.",
       eff_legal_cap: "Legal cap: {cap}",
+
+      eff_set_cap: "Set to cap",
+
+      item_qty_fixed: "(fixed at 1)",
       break_cap_label: "Break the legal cap (my own choice)",
       break_cap_warn: "Off: a value above an effect's legal cap is refused. On: values are sent exactly as entered — but a value above what the game itself rolls may be normalised or rejected by the game. Going over the legal range is your own choice.",
       err_over_cap: "{name} = {value} is above its legal cap of {cap}. Turn on “Break the legal cap” if you want to send it anyway.",
@@ -934,8 +938,12 @@ var KN3_I18N = (function () {
       item_cat_craftguide: "製作ガイド",
       item_cat_material: "素材",
       item_cat_other: "その他",
-      add_all_note: "上の入力欄の数量で追加します — 空欄なら 999。",
+      add_all_note: "上の入力欄の数量で追加します — 空欄なら 999。書籍類は常に 1 です。",
       eff_legal_cap: "合法上限：{cap}",
+
+      eff_set_cap: "上限にする",
+
+      item_qty_fixed: "（1に固定）",
       break_cap_label: "合法上限を突破する（自己責任）",
       break_cap_warn: "オフ：特殊効果の合法上限を超える数値は受け付けません。オン：入力した数値のまま送信しますが、ゲームが本来出す範囲を超えた数値は、ゲーム側で正常化されたり拒否されたりする場合があります。上限突破はお客様ご自身の選択です。",
       err_over_cap: "{name} = {value} は合法上限 {cap} を超えています。そのまま送る場合は「合法上限を突破する」をオンにしてください。",
@@ -1050,8 +1058,12 @@ var KN3_I18N = (function () {
       item_cat_craftguide: "制作指南",
       item_cat_material: "材料",
       item_cat_other: "其他",
-      add_all_note: "每件都按上面输入框里的数量添加，留空按 999。",
+      add_all_note: "每件都按上面输入框里的数量添加，留空按 999。书类（锻造书/秘传书/制作指南）固定为 1。",
       eff_legal_cap: "合法上限：{cap}",
+
+      eff_set_cap: "设为上限",
+
+      item_qty_fixed: "（固定为 1）",
       break_cap_label: "突破合法上限（我自己选择）",
       break_cap_warn: "关：超过词条合法上限的数值会被拒绝。开：数值按你填的原样发出——但超出游戏自身可出范围的数值，可能被游戏修正或拒绝。突破上限是你自己的选择。",
       err_over_cap: "{name} = {value} 超过了它的合法上限 {cap}。如需照发，请打开「突破合法上限」。",
@@ -1166,8 +1178,12 @@ var KN3_I18N = (function () {
       item_cat_craftguide: "製作指南",
       item_cat_material: "材料",
       item_cat_other: "其他",
-      add_all_note: "每件都按上面輸入框裡的數量添加，留空按 999。",
+      add_all_note: "每件都按上面輸入框裡的數量添加，留空按 999。書類（鍛造書/秘傳書/製作指南）固定為 1。",
       eff_legal_cap: "合法上限：{cap}",
+
+      eff_set_cap: "設為上限",
+
+      item_qty_fixed: "（固定為 1）",
       break_cap_label: "突破合法上限（我自己選擇）",
       break_cap_warn: "關：超過詞條合法上限的數值會被拒絕。開：數值按你填的原樣發出——但超出遊戲自身可出範圍的數值，可能被遊戲修正或拒絕。突破上限是你自己的選擇。",
       err_over_cap: "{name} = {value} 超過了它的合法上限 {cap}。如需照發，請打開「突破合法上限」。",
@@ -1409,13 +1425,19 @@ var KN3_I18N = (function () {
       var r = ITEM_BY_ID[id], tr = document.createElement("tr");
       var tdName = document.createElement("td"); tdName.textContent = I.dispName(r) + " (" + typeLabel(r.type) + ")";
       var tdQty = document.createElement("td");
-      var minus = document.createElement("button"); minus.type = "button"; minus.className = "stepper"; minus.textContent = "−";
-      var input = document.createElement("input"); input.type = "number"; input.min = "1"; input.max = "999"; input.value = chosen[id].qty; input.style.width = "76px";
-      var plus = document.createElement("button"); plus.type = "button"; plus.className = "stepper"; plus.textContent = "+";
-      minus.addEventListener("click", function () { chosen[id].qty = Math.max(1, chosen[id].qty - 1); renderChosen(); });
-      plus.addEventListener("click", function () { chosen[id].qty = Math.min(999, chosen[id].qty + 1); renderChosen(); });
-      input.addEventListener("change", function () { var v = parseInt(input.value, 10); chosen[id].qty = isNaN(v) ? 1 : v; renderChosen(); });
-      tdQty.appendChild(minus); tdQty.appendChild(input); tdQty.appendChild(plus);
+      if (isBookRow(r)) {
+        tdQty.textContent = "1 ";
+        var fixed = document.createElement("span"); fixed.className = "muted"; fixed.textContent = t("item_qty_fixed");
+        tdQty.appendChild(fixed);
+      } else {
+        var minus = document.createElement("button"); minus.type = "button"; minus.className = "stepper"; minus.textContent = "−";
+        var input = document.createElement("input"); input.type = "number"; input.min = "1"; input.max = "999"; input.value = chosen[id].qty; input.style.width = "76px";
+        var plus = document.createElement("button"); plus.type = "button"; plus.className = "stepper"; plus.textContent = "+";
+        minus.addEventListener("click", function () { chosen[id].qty = Math.max(1, chosen[id].qty - 1); renderChosen(); });
+        plus.addEventListener("click", function () { chosen[id].qty = Math.min(999, chosen[id].qty + 1); renderChosen(); });
+        input.addEventListener("change", function () { var v = parseInt(input.value, 10); chosen[id].qty = isNaN(v) ? 1 : v; renderChosen(); });
+        tdQty.appendChild(minus); tdQty.appendChild(input); tdQty.appendChild(plus);
+      }
       var tdDel = document.createElement("td");
       var del = document.createElement("button"); del.type = "button"; del.className = "ghost"; del.textContent = t("remove");
       del.addEventListener("click", function () { delete chosen[id]; renderChosen(); });
@@ -1426,17 +1448,26 @@ var KN3_I18N = (function () {
   }
   $("item-search").addEventListener("input", renderResults);
   $("item-cat").addEventListener("change", renderResults);
+  /* Book kinds (smithing texts / secret skills texts / crafting
+     guides) are quantity-fixed at 1 (2026-12-19, user decision): the
+     game's max stack is 1 for all 735 such rows.  Every staging path
+     clamps them, and the cores clamp any larger requested qty on
+     apply — an old code with a book at 999 still lands at 1. */
+  function isBookRow(r) {
+    return r.cat === "锻造书" || r.cat === "秘传书" || r.cat === "制作指南";
+  }
   $("item-uniform-apply").addEventListener("click", function () {
     var v = parseInt($("item-uniform-qty").value, 10);
     if (isNaN(v)) { alert(t("alert_enter_qty")); return; }
-    Object.keys(chosen).forEach(function (id) { chosen[id].qty = v; });
+    Object.keys(chosen).forEach(function (id) { chosen[id].qty = isBookRow(ITEM_BY_ID[id]) ? 1 : v; });
     renderChosen();
   });
   /* Add-all: every type-"item" consumable at the quick-set quantity
-     (999 when the box is blank).  Already-added items keep their row —
-     only the quantity is (re)set, never a duplicate.  The KN3 items
-     segment carries 1249 rows comfortably (u16 count + u16 segment
-     length; the uniform form collapses to ~4824 chars of code). */
+     (999 when the box is blank), except book kinds, which are fixed
+     at 1.  Already-added items keep their row — only the quantity is
+     (re)set, never a duplicate.  The KN3 items segment carries 1249
+     rows comfortably (u16 count + u16 segment length; mixed quantities
+     mean the code no longer uses the uniform form). */
   function consumableCount() {
     return KN3_ITEMS.filter(function (r) { return r.type === "item"; }).length;
   }
@@ -1447,7 +1478,7 @@ var KN3_I18N = (function () {
     var v = parseInt($("item-uniform-qty").value, 10);
     if (isNaN(v)) v = 999;
     KN3_ITEMS.forEach(function (r) {
-      if (r.type === "item") chosen[r.id] = { id: r.id, qty: v };
+      if (r.type === "item") chosen[r.id] = { id: r.id, qty: isBookRow(r) ? 1 : v };
     });
     renderChosen();
   });
@@ -1486,6 +1517,20 @@ var KN3_I18N = (function () {
     var sel = row.querySelector(".eff-select"), capEl = row.querySelector(".eff-cap");
     var cap = sel.value ? effectCapOf(sel.value) : null;
     capEl.textContent = cap === null ? "" : I.fill(t("eff_legal_cap"), { cap: cap });
+    var setBtn = row.querySelector(".eff-set-cap");
+    if (setBtn) setBtn.style.display = cap === null ? "none" : "";
+  }
+  /* Legal-cap preset (2026-12-19, user decision): over-cap values do
+     not work in-game, and there was no normal preset — picking an
+     effect now fills its legal cap as the value (only while the value
+     is still 0, so a deliberate number is never overwritten), and the
+     "set to cap" button restores the cap at any time.  With break-cap
+     OFF, code creation still refuses any value above the cap. */
+  function applyCapDefault(row) {
+    var sel = row.querySelector(".eff-select"), val = row.querySelector(".eff-value");
+    var cap = sel.value ? effectCapOf(sel.value) : null;
+    if (cap !== null && (parseInt(val.value, 10) || 0) === 0) val.value = cap;
+    updateEffectCap(row);
   }
   function checkEffectCaps(sel) {
     if ($("eq-break-cap").checked) return;
@@ -1505,9 +1550,15 @@ var KN3_I18N = (function () {
       "<select class='eff-select'></select>" +
       "<label><span class='eff-value-label'></span> <input type='number' class='eff-value' min='0' value='0'></label>" +
       "<span class='eff-cap muted'></span>" +
+      "<button type='button' class='ghost eff-set-cap'></button>" +
       "<button type='button' class='ghost eff-remove'></button></div>";
     div.querySelector(".eff-search").setAttribute("placeholder", t("eff_search_ph"));
     div.querySelector(".eff-value-label").textContent = t("eff_value");
+    div.querySelector(".eff-set-cap").textContent = t("eff_set_cap");
+    div.querySelector(".eff-set-cap").addEventListener("click", function () {
+      var cap = effectCapOf(sel.value);
+      if (cap !== null) div.querySelector(".eff-value").value = cap;
+    });
     div.querySelector(".eff-remove").textContent = t("remove");
     $("effect-rows").appendChild(div);
     var sel = div.querySelector(".eff-select"), search = div.querySelector(".eff-search");
@@ -1521,8 +1572,8 @@ var KN3_I18N = (function () {
       });
       updateEffectCap(div);
     }
-    search.addEventListener("input", fill); fill();
-    sel.addEventListener("change", function () { updateEffectCap(div); });
+    search.addEventListener("input", fill); fill(); applyCapDefault(div);
+    sel.addEventListener("change", function () { applyCapDefault(div); });
     div.querySelector(".eff-remove").addEventListener("click", function () { div.remove(); });
   }
   $("effect-add").addEventListener("click", addEffectRow);
@@ -1832,6 +1883,8 @@ var KN3_I18N = (function () {
       row.querySelector(".eff-search").setAttribute("placeholder", t("eff_search_ph"));
       row.querySelector(".eff-value-label").textContent = t("eff_value");
       row.querySelector(".eff-remove").textContent = t("remove");
+      var setBtn = row.querySelector(".eff-set-cap");
+      if (setBtn) setBtn.textContent = t("eff_set_cap");
       updateEffectCap(row);
     });
     renderAddAllLabel();
